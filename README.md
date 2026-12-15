@@ -5,15 +5,18 @@
 
 Skriptā `5_kludu_matrica.R` bija kļūda: BirdNet detekcijas tika atlasītas tikai pēc faila nosaukuma (laika zīmoga, kas atkārtojas starp ierīcēm), tāpēc kā viltus pozitīvas tika ieskaitītas arī detekcijas no ierakstiem, kas nav manuāli klausīti. Skripts ir izlabots (atlase pēc `audio_file` un `site_id`), un mapē `rezultati/` ir pārrēķināti faili `metrika_pa_sugam.csv`, `TP_FP_FN_rezultati.csv`, `TP_FP_FN_salidzinajums.csv`, `metriku_statistika.csv` un `violin_plot_metriku.png`. Precizitātes un F1 rādītāji bakalaura darba tekstā ir aprēķināti ar kļūdaino skriptu; labotās vērtības ir šajā tabulā.
 
-| Rādītājs (pārklāšanās 0 s) | Bakalaura darbā | Labots |
+| Rādītājs (pārklāšanās 0 s) | Sākotnēji (ar kļūdu) | Labots |
 |---|---|---|
-| Kopējā precizitāte | 9,8 % | 41,8 % |
+| Vidējā precizitāte starp sugām* | 12,5 % | 47,4 % |
+| Vidējā jutība starp sugām* | 57,1 % | 58,3 % |
+| Vidējais F1 starp sugām* | 17,8 % | 43,8 % |
+| Kopējā precizitāte, 69 manuāli konstatētās sugas | 9,8 % | 48,8 % |
+| Kopējā precizitāte, visas BirdNet noteiktās sugas | nav rēķināta | 41,8 % |
 | Kopējā jutība | 48,7 % | 48,9 % |
-| Vidējā precizitāte starp sugām | 12,5 % | 47,4 % |
-| Vidējā jutība starp sugām | 57,1 % | 58,3 % |
-| Vidējais F1 starp sugām | 17,8 % | 43,8 % |
 
-Ar BirdNet confidence slieksni ≥ 0,5 kopējā precizitāte ir 82,0 %, ar slieksni ≥ 0,7 tā ir 88,8 %.
+\* Šie rādītāji ir minēti bakalaura darba tekstā. Kopējie rādītāji darba tekstā nav minēti; sākotnējās vērtības ir no faila `TP_FP_FN_salidzinajums.csv`, kurā bija iekļautas tikai 69 manuāli konstatētās sugas.
+
+Ar BirdNet confidence slieksni ≥ 0,5 kopējā precizitāte (visas sugas) ir 82,0 %, ar slieksni ≥ 0,7 tā ir 88,8 %.
 
 Pārrēķina pieņēmumi un ierobežojumi:
 
@@ -27,15 +30,18 @@ Pārrēķina pieņēmumi un ierobežojumi:
 
 `5_kludu_matrica.R` contained an error: BirdNET detections were filtered by file name only (a timestamp shared between devices), so detections from recordings that were never manually annotated were counted as false positives. The script is fixed (filtering by `audio_file` and `site_id`), and `metrika_pa_sugam.csv`, `TP_FP_FN_rezultati.csv`, `TP_FP_FN_salidzinajums.csv`, `metriku_statistika.csv` and `violin_plot_metriku.png` in `rezultati/` have been recalculated. The precision and F1 values in the thesis text were computed with the faulty script; the corrected values are in this table.
 
-| Metric (overlap 0 s) | In the thesis | Corrected |
+| Metric (overlap 0 s) | Originally (with the error) | Corrected |
 |---|---|---|
-| Pooled precision | 9.8 % | 41.8 % |
+| Mean precision across species* | 12.5 % | 47.4 % |
+| Mean sensitivity across species* | 57.1 % | 58.3 % |
+| Mean F1 across species* | 17.8 % | 43.8 % |
+| Pooled precision, 69 manually confirmed species | 9.8 % | 48.8 % |
+| Pooled precision, all species reported by BirdNET | not calculated | 41.8 % |
 | Pooled sensitivity | 48.7 % | 48.9 % |
-| Mean precision across species | 12.5 % | 47.4 % |
-| Mean sensitivity across species | 57.1 % | 58.3 % |
-| Mean F1 across species | 17.8 % | 43.8 % |
 
-With a BirdNET confidence threshold of ≥ 0.5 the pooled precision is 82.0 %, and with ≥ 0.7 it is 88.8 %.
+\* These values are stated in the thesis text. The pooled values are not stated in the thesis; the original ones come from `TP_FP_FN_salidzinajums.csv`, which covered only the 69 manually confirmed species.
+
+With a BirdNET confidence threshold of ≥ 0.5 the pooled precision (all species) is 82.0 %, and with ≥ 0.7 it is 88.8 %.
 
 Assumptions and limitations of the recalculation:
 
