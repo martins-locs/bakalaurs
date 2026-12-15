@@ -17,10 +17,10 @@ Ar BirdNet confidence slieksni ≥ 0,5 kopējā precizitāte ir 82,0 %, ar sliek
 
 Pārrēķina pieņēmumi un ierobežojumi:
 
-- Par manuāli klausītiem uzskatīti 818 Q1 ieraksti ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), nevis 878. 60 Q1_M4 ierakstos no 2025. gada 24. maija nav nevienas manuālas atzīmes, lai gan BirdNet tajos nosaka sugas ar augstu confidence, tāpēc tie uzskatīti par nenoklausītiem. Ja arī šos ierakstus ieskaita kā klausītus, kopējā precizitāte ir 35,0 %.
-- 20 manuālajām atzīmēm bija kļūdaini ievadīts `site_id`. Tās piesaistītas ierakstam, kas ar šādu faila nosaukumu ir klausīto ierakstu sarakstā.
-- Sugu līmeņa vidējie rādītāji aprēķināti 69 manuāli konstatētajām sugām. Kopējā precizitātē iekļautas arī sugas, ko noteica tikai BirdNet (138 sugas, 774 detekcijas pie pārklāšanās 0 s).
-- Fails `manuali_klausits/manual.xlsx` šajā repozitorijā ir agrāka versija (3923 atzīmes, 61 suga). Darbā izmantota galīgā versija (4431 atzīmes, 70 sugas). Pārrēķins veikts no galīgās versijas TP un FN atzīmēm sākotnējā `TP_FP_FN_rezultati.csv` failā un no neapstrādātajiem BirdNet datiem ([/labojums_2026-12/parrekins.py](./labojums_2026-12/parrekins.py)). Sākotnējos rezultātos ir 69 no darbā minētajām 70 manuāli konstatētajām sugām, tāpēc trūkstošās sugas atzīmes nav iekļautas arī pārrēķinā.
+- Par manuāli klausītiem uzskatīti 818 Q1 ieraksti ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), nevis 878. Q1_M4 ieraksti no 2025. gada 24. maija (60 ieraksti) ir anotēti tikai daļēji: atzīmes ir 15 ierakstos, bet 18 no pārējiem 45 ierakstiem BirdNet ar confidence ≥ 0,7 nosaka sugas, kurām precizitāte citur ir augsta (pārējos Q1 ierakstos bez atzīmēm tā ir 1 no 464). Tāpēc šis bloks izslēgts pilnībā. Ja 15 anotētos ierakstus iekļauj, kopējā precizitāte ir 42,3 %. Ja par klausītiem uzskata visus 60, tā ir 36,8 %.
+- 20 manuālajām atzīmēm bija kļūdaini ievadīts `site_id`. Tās piesaistītas ierakstam, kas ar šādu faila nosaukumu ir Q1 izlasē.
+- Sugu līmeņa vidējie rādītāji aprēķināti 69 manuāli konstatētajām sugām (darbā minētas 70, jo viena suga manuālajā sarakstā bija pierakstīta divējādi). Kopējā precizitātē iekļautas arī sugas, ko noteica tikai BirdNet (138 sugas, 774 detekcijas pie pārklāšanās 0 s).
+- Fails `manuali_klausits/manual.xlsx` ir aizstāts ar galīgo versiju (4574 atzīmes). Darba tekstā minēta 4431 atzīme. 143 atzīmes 15 Q1_M4 ierakstos pievienotas vēlāk un atrodas izslēgtajā blokā, tāpēc analīzē izmantota 4431 atzīme. Visi pārrēķinātie faili mapē `rezultati/` iegūti, palaižot `5_kludu_matrica.R` ar šo failu.
 - GLMM rezultāti mapē `GLMM/` joprojām balstīti uz kļūdainajiem datiem. Tie nav derīgi un nav pārrēķināti.
 
 ## Correction (December 2026)
@@ -39,10 +39,10 @@ With a BirdNET confidence threshold of ≥ 0.5 the pooled precision is 82.0 %, a
 
 Assumptions and limitations of the recalculation:
 
-- 818 Q1 recordings are treated as manually annotated ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), not 878. The 60 Q1_M4 recordings from 24 May 2025 onwards have no manual annotations although BirdNET reports species there with high confidence, so they are treated as not annotated. If they are counted as annotated, the pooled precision is 35.0 %.
-- 20 manual annotations had a mistyped `site_id`. They were assigned to the recording with the same file name that is in the list of annotated recordings.
-- Species-level means cover the 69 manually confirmed species. Pooled precision also includes species reported by BirdNET only (138 species, 774 detections at overlap 0 s).
-- `manuali_klausits/manual.xlsx` in this repository is an earlier version (3923 annotations, 61 species). The thesis used the final version (4431 annotations, 70 species). The recalculation uses the TP and FN labels of the final version from the original `TP_FP_FN_rezultati.csv` together with the raw BirdNET outputs ([/labojums_2026-12/parrekins.py](./labojums_2026-12/parrekins.py)). The original results contain 69 of the 70 manually confirmed species mentioned in the thesis, so the annotations of the missing species are not part of the recalculation either.
+- 818 Q1 recordings are treated as manually annotated ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), not 878. The Q1_M4 recordings from 24 May 2025 onwards (60 recordings) are only partly annotated: 15 have annotations, while in 18 of the other 45 BirdNET reports, with confidence ≥ 0.7, species whose precision is high elsewhere (among the other Q1 recordings without annotations this happens in 1 of 464). This block is therefore excluded as a whole. If the 15 annotated recordings are included, the pooled precision is 42.3 %. If all 60 are counted as annotated, it is 36.8 %.
+- 20 manual annotations had a mistyped `site_id`. They were assigned to the recording with the same file name that is in the Q1 selection.
+- Species-level means cover the 69 manually confirmed species (the thesis says 70 because one species was spelled in two ways in the annotation file). Pooled precision also includes species reported by BirdNET only (138 species, 774 detections at overlap 0 s).
+- `manuali_klausits/manual.xlsx` has been replaced with the final version (4574 annotations). The thesis text mentions 4431 annotations. 143 annotations in 15 Q1_M4 recordings were added later and lie in the excluded block, so 4431 annotations are used in the analysis. All recalculated files in `rezultati/` were produced by running `5_kludu_matrica.R` with this file.
 - The GLMM results in `GLMM/` are still based on the faulty data. They are not valid and have not been recalculated.
 
 Šis repozitorijs satur komandu rindas un interneta saites ievades datiem mana bakalaura darba gaitas un rezultātu reproducēšanai. Repozitorijs satur visas darbā izmantotās komandu rindas un to rezultātā radītos produktus vai to interneta saites.

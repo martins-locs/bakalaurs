@@ -18,54 +18,66 @@ manual <- map_df(manual_files, read_excel) %>%
 cat("Ielādēti", nrow(manual), "manuālie novērojumi\n")
 cat("Unikālās sugas:", length(unique(manual$scientific_name)), "\n\n")
 
-# Manuāli klausīto ierakstu saraksts.
+# Q1 kvadrantā manuālai klausīšanai izlozētie ieraksti.
 # Ierakstu viennozīmīgi nosaka tikai audio_file + site_id kopā: faila nosaukums ir
 # laika zīmogs, kas atkārtojas starp ierīcēm.
-# Klausīti ir Q1 izlozētie ieraksti, izņemot Q1_M4 ierakstus no 2025-05-24:
-# tajos nav nevienas manuālas atzīmes, lai gan BirdNet tur nosaka sugas ar augstu
-# confidence, tāpēc tie uzskatīti par nenoklausītiem (pieņēmums).
-klausitie <- read_csv("./rezultati/ierakstu_atlase.csv", show_col_types = FALSE) %>%
+izlase_q1 <- read_csv("./rezultati/ierakstu_atlase.csv", show_col_types = FALSE) %>%
   filter(quadrant == "Q1") %>%
-  filter(!(sitename == "ML_Q1_M4" & audio_file >= "20250524")) %>%
   distinct(audio_file, site_id, sitename, mic_type, month)
+
+# Manuāli klausīto ierakstu saraksts: Q1 izlozētie ieraksti, izņemot Q1_M4 ierakstus
+# no 2025-05-24. Šis bloks (60 ieraksti) ir anotēts tikai daļēji: atzīmes ir 15 ierakstos,
+# bet daudzos pārējos BirdNet nosaka sugas ar augstu confidence. Lai kā viltus pozitīvas
+# neieskaitītu detekcijas no nenoklausītiem ierakstiem, bloks izslēgts pilnībā (pieņēmums).
+klausitie <- izlase_q1 %>%
+  filter(!(sitename == "ML_Q1_M4" & audio_file >= "20250524"))
 
 write_csv(klausitie, "./rezultati/klausitie_ieraksti.csv")
 
 cat("Manuāli klausītie ieraksti:", nrow(klausitie), "\n")
 
-# Manuālie notikumi ar kļūdaini ievadītu site_id: ja ieraksts ar šādu nosaukumu ir
-# klausīts tikai vienā vietā, site_id tiek izlabots uz šo vietu. Notikumi, kurus
-# nevar piesaistīt klausītam ierakstam, tiek izlaisti.
-viena_vieta <- klausitie %>%
+# Manuālie notikumi ar kļūdaini ievadītu site_id (ieraksts ar šādu audio_file + site_id
+# nav Q1 izlasē): ja faila nosaukums izlasē ir tikai vienā vietā, site_id tiek izlabots
+# uz šo vietu. Notikumi, kurus nevar piesaistīt izlases ierakstam, tiek izlaisti.
+viena_vieta <- izlase_q1 %>%
   add_count(audio_file, name = "n_vietas") %>%
   filter(n_vietas == 1) %>%
-  transmute(audio_file, site_id_klausits = as.numeric(site_id))
+  transmute(audio_file, site_id_izlase = as.numeric(site_id))
 
 manual <- manual %>%
   mutate(site_id = as.numeric(site_id)) %>%
   left_join(
-    klausitie %>% transmute(audio_file, site_id = as.numeric(site_id), ir_klausits = TRUE),
+    izlase_q1 %>% transmute(audio_file, site_id = as.numeric(site_id), ir_izlase = TRUE),
     by = c("audio_file", "site_id")
   ) %>%
   left_join(viena_vieta, by = "audio_file") %>%
   mutate(
-    ir_klausits = coalesce(ir_klausits, FALSE),
-    site_id_labots = !ir_klausits & !is.na(site_id_klausits),
-    site_id = if_else(site_id_labots, site_id_klausits, site_id)
+    ir_izlase = coalesce(ir_izlase, FALSE),
+    site_id_labots = !ir_izlase & !is.na(site_id_izlase),
+    site_id = if_else(site_id_labots, site_id_izlase, site_id)
   )
 
 cat("Manuālie notikumi ar izlabotu site_id:", sum(manual$site_id_labots), "\n")
 
-nepiesaistiti <- manual %>% filter(!ir_klausits, !site_id_labots)
+nepiesaistiti <- manual %>% filter(!ir_izlase, !site_id_labots)
 if (nrow(nepiesaistiti) > 0) {
   cat("UZMANĪBU: izlaisti", nrow(nepiesaistiti),
-      "manuālie notikumi, kas nav piesaistāmi klausītam ierakstam:\n")
+      "manuālie notikumi, kas nav piesaistāmi Q1 izlases ierakstam:\n")
   print(count(nepiesaistiti, audio_file, site_id), n = Inf)
 }
 
 manual <- manual %>%
-  filter(ir_klausits | site_id_labots) %>%
-  select(-ir_klausits, -site_id_klausits, -site_id_labots)
+  filter(ir_izlase | site_id_labots) %>%
+  select(-ir_izlase, -site_id_izlase, -site_id_labots)
+
+# Atzīmes daļēji anotētajā blokā (ieraksti, kas nav klausīto sarakstā) analīzē netiek izmantotas
+klausitie_pari <- klausitie %>% transmute(audio_file, site_id = as.numeric(site_id))
+arpus_klausitajiem <- manual %>% anti_join(klausitie_pari, by = c("audio_file", "site_id"))
+
+cat("Manuālie notikumi izslēgtajos ierakstos:", nrow(arpus_klausitajiem), "notikumi,",
+    nrow(distinct(arpus_klausitajiem, audio_file, site_id)), "ieraksti\n")
+
+manual <- manual %>% semi_join(klausitie_pari, by = c("audio_file", "site_id"))
 
 cat("Manuālie notikumi analīzei:", nrow(manual), "\n\n")
 
