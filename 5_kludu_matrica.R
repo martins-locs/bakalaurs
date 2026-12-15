@@ -16,8 +16,58 @@ manual <- map_df(manual_files, read_excel) %>%
   )
 
 cat("Ielādēti", nrow(manual), "manuālie novērojumi\n")
-cat("Unikālie manuāli klausītie ieraksti:", length(unique(manual$audio_file)), "\n")
 cat("Unikālās sugas:", length(unique(manual$scientific_name)), "\n\n")
+
+# Manuāli klausīto ierakstu saraksts.
+# Ierakstu viennozīmīgi nosaka tikai audio_file + site_id kopā: faila nosaukums ir
+# laika zīmogs, kas atkārtojas starp ierīcēm.
+# Klausīti ir Q1 izlozētie ieraksti, izņemot Q1_M4 ierakstus no 2025-05-24:
+# tajos nav nevienas manuālas atzīmes, lai gan BirdNet tur nosaka sugas ar augstu
+# confidence, tāpēc tie uzskatīti par nenoklausītiem (pieņēmums).
+klausitie <- read_csv("./rezultati/ierakstu_atlase.csv", show_col_types = FALSE) %>%
+  filter(quadrant == "Q1") %>%
+  filter(!(sitename == "ML_Q1_M4" & audio_file >= "20250524")) %>%
+  distinct(audio_file, site_id, sitename, mic_type, month)
+
+write_csv(klausitie, "./rezultati/klausitie_ieraksti.csv")
+
+cat("Manuāli klausītie ieraksti:", nrow(klausitie), "\n")
+
+# Manuālie notikumi ar kļūdaini ievadītu site_id: ja ieraksts ar šādu nosaukumu ir
+# klausīts tikai vienā vietā, site_id tiek izlabots uz šo vietu. Notikumi, kurus
+# nevar piesaistīt klausītam ierakstam, tiek izlaisti.
+viena_vieta <- klausitie %>%
+  add_count(audio_file, name = "n_vietas") %>%
+  filter(n_vietas == 1) %>%
+  transmute(audio_file, site_id_klausits = as.numeric(site_id))
+
+manual <- manual %>%
+  mutate(site_id = as.numeric(site_id)) %>%
+  left_join(
+    klausitie %>% transmute(audio_file, site_id = as.numeric(site_id), ir_klausits = TRUE),
+    by = c("audio_file", "site_id")
+  ) %>%
+  left_join(viena_vieta, by = "audio_file") %>%
+  mutate(
+    ir_klausits = coalesce(ir_klausits, FALSE),
+    site_id_labots = !ir_klausits & !is.na(site_id_klausits),
+    site_id = if_else(site_id_labots, site_id_klausits, site_id)
+  )
+
+cat("Manuālie notikumi ar izlabotu site_id:", sum(manual$site_id_labots), "\n")
+
+nepiesaistiti <- manual %>% filter(!ir_klausits, !site_id_labots)
+if (nrow(nepiesaistiti) > 0) {
+  cat("UZMANĪBU: izlaisti", nrow(nepiesaistiti),
+      "manuālie notikumi, kas nav piesaistāmi klausītam ierakstam:\n")
+  print(count(nepiesaistiti, audio_file, site_id), n = Inf)
+}
+
+manual <- manual %>%
+  filter(ir_klausits | site_id_labots) %>%
+  select(-ir_klausits, -site_id_klausits, -site_id_labots)
+
+cat("Manuālie notikumi analīzei:", nrow(manual), "\n\n")
 
 birdnet_files <- list.files("proto", pattern = "\\.csv$", full.names = TRUE)
 birdnet_all <- map_df(birdnet_files, read_csv, show_col_types = FALSE) %>%
@@ -26,16 +76,11 @@ birdnet_all <- map_df(birdnet_files, read_csv, show_col_types = FALSE) %>%
 
 cat("BirdNET novērojumi PIRMS filtrēšanas:", nrow(birdnet_all), "\n\n")
 
-# Filtrē pa ierakstiem UN sugām UN confidence
-manual_audio_files <- unique(manual$audio_file)
-manual_species <- unique(manual$scientific_name)
-
+# Atlasa BirdNet detekcijas tikai no manuāli klausītajiem ierakstiem (audio_file + site_id).
+# Sugas netiek filtrētas: sugas, ko BirdNet noteica, bet kas ierakstā netika dzirdētas,
+# ir viltus pozitīvas detekcijas.
 birdnet_filtered <- birdnet_all %>%
-  filter(
-    audio_file %in% manual_audio_files,
-    scientific_name %in% manual_species,
-    # confidence >= 0.3
-  )
+  semi_join(klausitie, by = c("audio_file", "site_id"))
 
 cat("BirdNET PĒC filtrēšanas:", nrow(birdnet_filtered), "\n")
 cat("Unikālās sugas:", length(unique(birdnet_filtered$scientific_name)), "\n\n")
@@ -59,10 +104,11 @@ analyze_overlap <- function(birdnet_data, manual_data, overlap_value) {
     return(NULL)
   }
   
-  # Sugu saraksts
+  # Sugu saraksts: visas sugas, kas noteiktas manuāli vai ar BirdNet.
+  # Tikai manuāli noteiktās sugas dod FN, tikai BirdNet noteiktās sugas dod FP.
   species_in_manual <- unique(manual_data$scientific_name)
   species_in_birdnet <- unique(birdnet$scientific_name)
-  species_list <- intersect(species_in_manual, species_in_birdnet)
+  species_list <- union(species_in_manual, species_in_birdnet)
   
   cat("Sugas analīzei:", length(species_list), "\n\n")
   
@@ -240,8 +286,19 @@ print(summary_by_overlap, n = Inf)
 # Ielādē datus
 species_metrics <- read_csv("./rezultati/metrika_pa_sugam.csv")
 
-# Sagatavo datus violin grafikam
+# Sugas, ko noteica tikai BirdNet (manuāli nav dzirdētas): visas detekcijas ir FP
+cat("\nSugas, ko noteica tikai BirdNet:\n")
+species_metrics %>%
+  filter(total_manual == 0) %>%
+  group_by(overlap_analyzed) %>%
+  summarise(sugas = n(), FP = sum(FP), .groups = "drop") %>%
+  print()
+
+# Sagatavo datus violin grafikam.
+# Sugu līmeņa kopsavilkumā iekļautas tikai manuāli konstatētās sugas. Sugas, ko noteica
+# tikai BirdNet, ir iekļautas failos metrika_pa_sugam.csv un TP_FP_FN_salidzinajums.csv.
 metrics_long <- species_metrics %>%
+  filter(total_manual > 0) %>%
   select(scientific_name, overlap_analyzed, precision, sensitivity, f1_score) %>%
   pivot_longer(
     cols = c(precision, sensitivity, f1_score),

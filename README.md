@@ -1,9 +1,49 @@
 
 # Materiāli "BIRDNET KLASIFIKATORA PRECIZITĀTES NOVĒRTĒJUMS NIEDRĀJU PUTNU PASĪVĀ AKUSTISKAJĀ MONITORINGĀ" reproducēšanai
 
-> **Piezīme (2026. gada decembris).** Skriptā `5_kludu_matrica.R` atrasta kļūda: BirdNet detekcijas tika atlasītas tikai pēc faila nosaukuma, tāpēc kā viltus pozitīvas ieskaitītas arī detekcijas no ierakstiem, kas nav manuāli klausīti. Precizitātes rādītāji un GLMM sliekšņi mapēs `rezultati/` un `GLMM/` tāpēc nav derīgi un vēl nav pārrēķināti. Jutīguma rādītājus un neapstrādātos BirdNet rezultātus kļūda neietekmē.
->
-> **Note (December 2026).** An error was found in `5_kludu_matrica.R`: BirdNET detections were filtered by file name only, so detections from recordings that were not manually annotated were counted as false positives. Precision values and GLMM thresholds in `rezultati/` and `GLMM/` are therefore not valid and have not yet been recalculated. Sensitivity values and raw BirdNET outputs are unaffected.
+## Labojums (2026. gada decembris)
+
+Skriptā `5_kludu_matrica.R` bija kļūda: BirdNet detekcijas tika atlasītas tikai pēc faila nosaukuma (laika zīmoga, kas atkārtojas starp ierīcēm), tāpēc kā viltus pozitīvas tika ieskaitītas arī detekcijas no ierakstiem, kas nav manuāli klausīti. Skripts ir izlabots (atlase pēc `audio_file` un `site_id`), un mapē `rezultati/` ir pārrēķināti faili `metrika_pa_sugam.csv`, `TP_FP_FN_rezultati.csv`, `TP_FP_FN_salidzinajums.csv`, `metriku_statistika.csv` un `violin_plot_metriku.png`. Precizitātes un F1 rādītāji bakalaura darba tekstā ir aprēķināti ar kļūdaino skriptu; labotās vērtības ir šajā tabulā.
+
+| Rādītājs (pārklāšanās 0 s) | Bakalaura darbā | Labots |
+|---|---|---|
+| Kopējā precizitāte | 9,8 % | 41,8 % |
+| Kopējā jutība | 48,7 % | 48,9 % |
+| Vidējā precizitāte starp sugām | 12,5 % | 47,4 % |
+| Vidējā jutība starp sugām | 57,1 % | 58,3 % |
+| Vidējais F1 starp sugām | 17,8 % | 43,8 % |
+
+Ar BirdNet confidence slieksni ≥ 0,5 kopējā precizitāte ir 82,0 %, ar slieksni ≥ 0,7 tā ir 88,8 %.
+
+Pārrēķina pieņēmumi un ierobežojumi:
+
+- Par manuāli klausītiem uzskatīti 818 Q1 ieraksti ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), nevis 878. 60 Q1_M4 ierakstos no 2025. gada 24. maija nav nevienas manuālas atzīmes, lai gan BirdNet tajos nosaka sugas ar augstu confidence, tāpēc tie uzskatīti par nenoklausītiem. Ja arī šos ierakstus ieskaita kā klausītus, kopējā precizitāte ir 35,0 %.
+- 20 manuālajām atzīmēm bija kļūdaini ievadīts `site_id`. Tās piesaistītas ierakstam, kas ar šādu faila nosaukumu ir klausīto ierakstu sarakstā.
+- Sugu līmeņa vidējie rādītāji aprēķināti 69 manuāli konstatētajām sugām. Kopējā precizitātē iekļautas arī sugas, ko noteica tikai BirdNet (138 sugas, 774 detekcijas pie pārklāšanās 0 s).
+- Fails `manuali_klausits/manual.xlsx` šajā repozitorijā ir agrāka versija (3923 atzīmes, 61 suga). Darbā izmantota galīgā versija (4431 atzīmes, 70 sugas). Pārrēķins veikts no galīgās versijas TP un FN atzīmēm sākotnējā `TP_FP_FN_rezultati.csv` failā un no neapstrādātajiem BirdNet datiem ([/labojums_2026-12/parrekins.py](./labojums_2026-12/parrekins.py)). Sākotnējos rezultātos ir 69 no darbā minētajām 70 manuāli konstatētajām sugām, tāpēc trūkstošās sugas atzīmes nav iekļautas arī pārrēķinā.
+- GLMM rezultāti mapē `GLMM/` joprojām balstīti uz kļūdainajiem datiem. Tie nav derīgi un nav pārrēķināti.
+
+## Correction (December 2026)
+
+`5_kludu_matrica.R` contained an error: BirdNET detections were filtered by file name only (a timestamp shared between devices), so detections from recordings that were never manually annotated were counted as false positives. The script is fixed (filtering by `audio_file` and `site_id`), and `metrika_pa_sugam.csv`, `TP_FP_FN_rezultati.csv`, `TP_FP_FN_salidzinajums.csv`, `metriku_statistika.csv` and `violin_plot_metriku.png` in `rezultati/` have been recalculated. The precision and F1 values in the thesis text were computed with the faulty script; the corrected values are in this table.
+
+| Metric (overlap 0 s) | In the thesis | Corrected |
+|---|---|---|
+| Pooled precision | 9.8 % | 41.8 % |
+| Pooled sensitivity | 48.7 % | 48.9 % |
+| Mean precision across species | 12.5 % | 47.4 % |
+| Mean sensitivity across species | 57.1 % | 58.3 % |
+| Mean F1 across species | 17.8 % | 43.8 % |
+
+With a BirdNET confidence threshold of ≥ 0.5 the pooled precision is 82.0 %, and with ≥ 0.7 it is 88.8 %.
+
+Assumptions and limitations of the recalculation:
+
+- 818 Q1 recordings are treated as manually annotated ([/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)), not 878. The 60 Q1_M4 recordings from 24 May 2025 onwards have no manual annotations although BirdNET reports species there with high confidence, so they are treated as not annotated. If they are counted as annotated, the pooled precision is 35.0 %.
+- 20 manual annotations had a mistyped `site_id`. They were assigned to the recording with the same file name that is in the list of annotated recordings.
+- Species-level means cover the 69 manually confirmed species. Pooled precision also includes species reported by BirdNET only (138 species, 774 detections at overlap 0 s).
+- `manuali_klausits/manual.xlsx` in this repository is an earlier version (3923 annotations, 61 species). The thesis used the final version (4431 annotations, 70 species). The recalculation uses the TP and FN labels of the final version from the original `TP_FP_FN_rezultati.csv` together with the raw BirdNET outputs ([/labojums_2026-12/parrekins.py](./labojums_2026-12/parrekins.py)). The original results contain 69 of the 70 manually confirmed species mentioned in the thesis, so the annotations of the missing species are not part of the recalculation either.
+- The GLMM results in `GLMM/` are still based on the faulty data. They are not valid and have not been recalculated.
 
 Šis repozitorijs satur komandu rindas un interneta saites ievades datiem mana bakalaura darba gaitas un rezultātu reproducēšanai. Repozitorijs satur visas darbā izmantotās komandu rindas un to rezultātā radītos produktus vai to interneta saites.
 
@@ -71,8 +111,10 @@
   - Nepieciešamie ievades dati/faili:
     - Visi `proto/qX_XX.csv` faili (Faili pieejami DataVerseLV repozitorijā [https://doi.org/10.71782/DATA/FGYBPI](https://doi.org/10.71782/DATA/FGYBPI))
     - [/manuali_klausits/manual.xlsx](./manuali_klausits/manual.xlsx)
+    - [/rezultati/ierakstu_atlase.csv](./rezultati/ierakstu_atlase.csv)
    
   - Komandu rindā iegūtie faili:
+    - [/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)
     - [/rezultati/TP_FP_FN_rezultati.csv](./rezultati/TP_FP_FN_rezultati.csv)
     - [/rezultati/TP_FP_FN_salidzinajums.csv](./rezultati/TP_FP_FN_salidzinajums.csv)
     - [/rezultati/metrika_pa_sugam.csv](./rezultati/metrika_pa_sugam.csv)
