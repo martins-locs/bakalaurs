@@ -1,6 +1,10 @@
 
 # Materiāli "BIRDNET KLASIFIKATORA PRECIZITĀTES NOVĒRTĒJUMS NIEDRĀJU PUTNU PASĪVĀ AKUSTISKAJĀ MONITORINGĀ" reproducēšanai
 
+> **Piezīme (2026. gada decembris).** Skriptā `5_kludu_matrica.R` atrasta kļūda: BirdNet detekcijas tika atlasītas tikai pēc faila nosaukuma, tāpēc kā viltus pozitīvas ieskaitītas arī detekcijas no ierakstiem, kas nav manuāli klausīti. Precizitātes rādītāji un GLMM sliekšņi mapēs `rezultati/` un `GLMM/` tāpēc nav derīgi un vēl nav pārrēķināti. Jutīguma rādītājus un neapstrādātos BirdNet rezultātus kļūda neietekmē.
+>
+> **Note (December 2026).** An error was found in `5_kludu_matrica.R`: BirdNET detections were filtered by file name only, so detections from recordings that were not manually annotated were counted as false positives. Precision values and GLMM thresholds in `rezultati/` and `GLMM/` are therefore not valid and have not yet been recalculated. Sensitivity values and raw BirdNET outputs are unaffected.
+
 Šis repozitorijs satur komandu rindas un interneta saites ievades datiem mana bakalaura darba gaitas un rezultātu reproducēšanai. Repozitorijs satur visas darbā izmantotās komandu rindas un to rezultātā radītos produktus vai to interneta saites.
 
 ## Repozitorija saturs
