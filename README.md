@@ -54,7 +54,17 @@ Ietekme uz bakalaura darba secinājumiem:
 
 - **4. secinājums** (F1 > 0,98 Seivi ķauķim un niedru stērstei) ar labotajiem datiem neapstiprinās. Augstākais F1 ar slieksni ir 0,80 (mazais svilpis).
 - **5. secinājums** (universāls slieksnis nav pamatots) šajos datos neapstiprinās. Viens kopīgs slieksnis 0,23 dod vidējo precizitāti 91,7 %, sugu sliekšņi 90,7 %.
-- **6. secinājums** (meta modeļa informācija uzlabo klasifikāciju 69,2 % gadījumu) neapstiprinās. AIC uzlabojas par vairāk nekā 2 divām sugām no 10 (ezeru ķauķim un niedru strazdam).
+- **6. secinājums** (meta modeļa informācija uzlabo klasifikāciju 69,2 % gadījumu) neapstiprinās. AIC uzlabojas par vairāk nekā 2 divām sugām no 10 (ezeru ķauķim un niedru strazdam). Meta modelis tomēr noder citādi: kā filtrs pirms analīzes, kas izņem sugas, kuras šajā vietā nav gaidāmas.
+
+Precizitāte visām BirdNET noteiktajām sugām kopā (pārklāšanās 0 s), ja patur tikai detekcijas ar meta modeļa varbūtību ≥ 0,03:
+
+| Filtrs | confidence ≥ 0,1 | ≥ 0,23 | ≥ 0,5 | ≥ 0,7 | Izņemtas sugas | Zaudētas patiesi pozitīvas detekcijas |
+|---|---|---|---|---|---|---|
+| Bez filtra | 41,8 % | 63,1 % | 82,0 % | 88,8 % | – | – |
+| Vieta | 45,1 % | 68,2 % | 87,0 % | 91,8 % | 20 | 1 no 2262 |
+| Vieta un nedēļa | 47,3 % | 70,5 % | 89,0 % | 93,5 % | 32 | 3 no 2262 |
+
+Robeža 0,03 nav pielāgota šiem datiem. Filtrs neizņem sugas, kas šajā vietā ir iespējamas, bet ko BirdNET ziņo kļūdaini (piemēram, mazo dzeni un ormanīti).
 
 Ierobežojumi: izmantoti tikai Q1 ieraksti. Dažām sugām patiesi pozitīvās detekcijas nāk no ļoti maz ierakstiem (Seivi ķauķim no 6, mazajam svilpim no 9), tāpēc sliekšņi ir provizoriski. Čuņčiņam confidence gandrīz neatšķir pareizas detekcijas no kļūdainām (AUC 0,57), un tā slieksnis nav uzticams.
 
@@ -111,7 +121,17 @@ Effect on the conclusions of the thesis:
 
 - **Conclusion 4** (F1 > 0.98 for Savi's warbler and common reed bunting) is not supported by the corrected data. The highest F1 with a threshold is 0.80 (common rosefinch).
 - **Conclusion 5** (a universal threshold is not justified) is not supported by these data. One shared threshold of 0.23 gives a mean precision of 91.7 %, species-specific thresholds 90.7 %.
-- **Conclusion 6** (meta model information improves classification in 69.2 % of cases) is not supported. AIC improves by more than 2 for two of the 10 species (Eurasian reed warbler and great reed warbler).
+- **Conclusion 6** (meta model information improves classification in 69.2 % of cases) is not supported. AIC improves by more than 2 for two of the 10 species (Eurasian reed warbler and great reed warbler). The meta model is still useful in another way: as a filter before the analysis that removes species not expected at the site.
+
+Pooled precision for all species reported by BirdNET (overlap 0 s) when only detections with a meta model probability of ≥ 0.03 are kept:
+
+| Filter | confidence ≥ 0.1 | ≥ 0.23 | ≥ 0.5 | ≥ 0.7 | Species removed | True positives lost |
+|---|---|---|---|---|---|---|
+| No filter | 41.8 % | 63.1 % | 82.0 % | 88.8 % | – | – |
+| Site | 45.1 % | 68.2 % | 87.0 % | 91.8 % | 20 | 1 of 2262 |
+| Site and week | 47.3 % | 70.5 % | 89.0 % | 93.5 % | 32 | 3 of 2262 |
+
+The limit of 0.03 was not tuned on these data. The filter does not remove species that are possible at the site but that BirdNET reports wrongly (for example lesser spotted woodpecker and spotted crake).
 
 Limitations: only Q1 recordings were used. For some species the true positives come from very few recordings (6 for Savi's warbler, 9 for common rosefinch), so the thresholds are provisional. For common chiffchaff, confidence hardly separates correct from incorrect detections (AUC 0.57), and its threshold is not reliable.
 
@@ -210,7 +230,7 @@ Limitations: only Q1 recordings were used. For some species the true positives c
 
 
 - **`7_sliekshni_confidence.R`**  
-  - Sugu sliekšņi BirdNET confidence skalā ar krustenisko validāciju, kopīga sliekšņa un GLMM modeļu salīdzinājums. Aizstāj `6_GLMM.R` sliekšņus.
+  - Sugu sliekšņi BirdNET confidence skalā ar krustenisko validāciju, kopīga sliekšņa un GLMM modeļu salīdzinājums, meta modelis kā filtrs. Aizstāj `6_GLMM.R` sliekšņus.
   - Nepieciešamie ievades dati/faili:
     - [/rezultati/TP_FP_FN_rezultati.csv](./rezultati/TP_FP_FN_rezultati.csv)
     - [/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)
@@ -221,6 +241,7 @@ Limitations: only Q1 recordings were used. For some species the true positives c
     - [/sliekshni_confidence/sliekshni_confidence.csv](./sliekshni_confidence/sliekshni_confidence.csv)
     - [/sliekshni_confidence/kopigs_pret_sugu_slieksni.csv](./sliekshni_confidence/kopigs_pret_sugu_slieksni.csv)
     - [/sliekshni_confidence/glmm_modelu_salidzinajums.csv](./sliekshni_confidence/glmm_modelu_salidzinajums.csv)
+    - [/sliekshni_confidence/meta_filtrs.csv](./sliekshni_confidence/meta_filtrs.csv)
 
 
 

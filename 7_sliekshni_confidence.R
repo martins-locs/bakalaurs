@@ -32,6 +32,8 @@ det <- read_csv(file.path(repo, "rezultati/TP_FP_FN_rezultati.csv"), show_col_ty
   filter(!is.na(confidence), overlap == 0) %>%
   mutate(rec = paste(audio_file, site_id))
 
+det_visas <- det   # visas Latvijas sarakstā esošās sugas, vajadzīgas 6. sadaļai
+
 # Tie paši atlases kritēriji kā darbā
 sugas <- det %>%
   group_by(scientific_name) %>%
@@ -228,8 +230,30 @@ salidz <- bind_rows(lapply(seq_len(100), function(i) {
 kopigais_slieksnis <- kopigais(det)
 
 
-# 6. Saglabā ----
+# 6. Meta modelis kā filtrs visām sugām ----
+# Patur tikai detekcijas, kurām BirdNET meta modeļa varbūtība ir vismaz META_MIN.
+# Ja vērtības nav, meta modelis (min_confidence = 0.01) sugu šajā vietā neparedz,
+# un detekcija tiek izņemta. META_MIN nav pielāgots šiem datiem.
+META_MIN <- 0.03
+filtri <- list(
+  bez_filtra           = rep(TRUE, nrow(det_visas)),
+  vieta                = coalesce(det_visas$site_confidence, 0) >= META_MIN,
+  vieta_nedela         = coalesce(det_visas$site_week_confidence, 0) >= META_MIN)
+meta_filtrs <- bind_rows(lapply(names(filtri), function(v) {
+  palikusas <- det_visas[filtri[[v]], ]
+  bind_rows(lapply(c(0.1, 0.23, 0.5, 0.7), function(s) {
+    d <- filter(palikusas, confidence >= s)
+    tibble(filtrs = v, slieksnis = s, detekcijas = nrow(d), TP = sum(d$TP), FP = sum(d$FP),
+           precision = mean(d$TP),
+           sugas_iznemtas = n_distinct(det_visas$scientific_name) - n_distinct(palikusas$scientific_name),
+           TP_zaudetas = sum(det_visas$TP[det_visas$confidence >= s]) - sum(d$TP))
+  }))
+}))
+
+
+# 7. Saglabā ----
 write_csv(rezultats, file.path(izvade, "sliekshni_confidence.csv"))
 write_csv(glmm, file.path(izvade, "glmm_modelu_salidzinajums.csv"))
 write_csv(salidz, file.path(izvade, "kopigs_pret_sugu_slieksni.csv"))
+write_csv(meta_filtrs, file.path(izvade, "meta_filtrs.csv"))
 cat("Kopīgais slieksnis visām", length(sugas), "sugām:", kopigais_slieksnis, "\n")
