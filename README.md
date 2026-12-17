@@ -24,7 +24,39 @@ Pārrēķina pieņēmumi un ierobežojumi:
 - 20 manuālajām atzīmēm bija kļūdaini ievadīts `site_id`. Tās piesaistītas ierakstam, kas ar šādu faila nosaukumu ir Q1 izlasē.
 - Sugu līmeņa vidējie rādītāji aprēķināti 69 manuāli konstatētajām sugām (darbā minētas 70, jo viena suga manuālajā sarakstā bija pierakstīta divējādi). Kopējā precizitātē iekļautas arī sugas, ko noteica tikai BirdNet (138 sugas, 774 detekcijas pie pārklāšanās 0 s).
 - Fails `manuali_klausits/manual.xlsx` ir aizstāts ar galīgo versiju (4574 atzīmes). Darba tekstā minēta 4431 atzīme. 143 atzīmes 15 Q1_M4 ierakstos pievienotas vēlāk un atrodas izslēgtajā blokā, tāpēc analīzē izmantota 4431 atzīme. Visi pārrēķinātie faili mapē `rezultati/` iegūti, palaižot `5_kludu_matrica.R` ar šo failu.
-- GLMM rezultāti mapē `GLMM/` joprojām balstīti uz kļūdainajiem datiem. Tie nav derīgi un nav pārrēķināti.
+- GLMM rezultāti mapē `GLMM/` joprojām balstīti uz kļūdainajiem datiem un nav derīgi. Sliekšņi ir noteikti no jauna ar citu metodi (skat. nākamo sadaļu).
+
+### Sugu sliekšņi BirdNET confidence skalā
+
+Mapes `GLMM/` sliekšņus un bakalaura darba 5. pielikumu nevajadzētu izmantot divu iemeslu dēļ:
+
+1. **Dati.** 13 modelēto sugu datos 51 % viltus pozitīvo detekciju bija no vietām ārpus Q1, bet patiesi pozitīvo detekciju ārpus Q1 nebija. Modelis tāpēc varēja atšķirt vietas, nevis pareizas un kļūdainas detekcijas.
+2. **Skala.** `6_GLMM.R` slieksni nosaka GLMM prognozētajai varbūtībai, nevis BirdNET confidence vērtībai. Darbā šie skaitļi (0,0003–0,3186) kļūdaini nosaukti par ticamības (confidence) sliekšņiem, un ar tiem nevar filtrēt BirdNET detekcijas.
+
+Skripts `7_sliekshni_confidence.R` sliekšņus nosaka tieši BirdNET confidence skalā, izmantojot labotos datus, Youden indeksu un krustenisko validāciju (5 daļas, 200 atkārtojumi, viens ieraksts vienmēr ir tikai vienā daļā). Iekļautas 10 sugas, kas pēc labojuma atbilst darba atlases kritērijiem. Laucim, lielajai zīlītei un mizložņai palikušas tikai 8 viltus pozitīvas detekcijas (vajag vismaz 10).
+
+| Suga | Slieksnis (95 % intervāls) | Precizitāte bez → ar slieksni | Jutība bez → ar slieksni | F1 bez → ar slieksni |
+|---|---|---|---|---|
+| Niedru stērste | 0,30 (0,21–0,33) | 93 → 98 % | 59 → 40 % | 0,73 → 0,56 |
+| Mazais svilpis | 0,30 (0,15–0,38) | 59 → 97 % | 77 → 68 % | 0,67 → 0,80 |
+| Zilzīlīte | 0,27 (0,15–0,35) | 80 → 94 % | 41 → 29 % | 0,54 → 0,44 |
+| Seivi ķauķis | 0,21 (0,14–0,34) | 64 → 92 % | 48 → 27 % | 0,55 → 0,42 |
+| Niedru strazds | 0,19 (0,15–0,33) | 78 → 91 % | 35 → 21 % | 0,48 → 0,35 |
+| Ezeru ķauķis | 0,31 (0,15–0,39) | 81 → 90 % | 66 → 36 % | 0,73 → 0,52 |
+| Melnais meža strazds | 0,17 (0,14–0,24) | 77 → 89 % | 23 → 15 % | 0,36 → 0,26 |
+| Ceru ķauķis | 0,31 (0,15–0,57) | 76 → 89 % | 73 → 51 % | 0,75 → 0,65 |
+| Meža pīle | 0,28 (0,14–0,36) | 73 → 88 % | 75 → 49 % | 0,74 → 0,63 |
+| Čuņčiņš | 0,23 (0,11–0,85) | 78 → 82 % | 51 → 32 % | 0,62 → 0,46 |
+
+"Bez sliekšņa" ir visas detekcijas ar confidence ≥ 0,1. Jutība ir manuālo atzīmju daļa, ko BirdNET atrod, tāpēc F1 šeit ietver arī BirdNET nepamanītās balsis. Bakalaura darba GLMM daļā tās nebija iekļautas, un F1 vērtības nav tieši salīdzināmas.
+
+Ietekme uz bakalaura darba secinājumiem:
+
+- **4. secinājums** (F1 > 0,98 Seivi ķauķim un niedru stērstei) ar labotajiem datiem neapstiprinās. Augstākais F1 ar slieksni ir 0,80 (mazais svilpis).
+- **5. secinājums** (universāls slieksnis nav pamatots) šajos datos neapstiprinās. Viens kopīgs slieksnis 0,23 dod vidējo precizitāti 91,7 %, sugu sliekšņi 90,7 %.
+- **6. secinājums** (meta modeļa informācija uzlabo klasifikāciju 69,2 % gadījumu) neapstiprinās. AIC uzlabojas par vairāk nekā 2 divām sugām no 10 (ezeru ķauķim un niedru strazdam).
+
+Ierobežojumi: izmantoti tikai Q1 ieraksti. Dažām sugām patiesi pozitīvās detekcijas nāk no ļoti maz ierakstiem (Seivi ķauķim no 6, mazajam svilpim no 9), tāpēc sliekšņi ir provizoriski. Čuņčiņam confidence gandrīz neatšķir pareizas detekcijas no kļūdainām (AUC 0,57), un tā slieksnis nav uzticams.
 
 ## Correction (December 2026)
 
@@ -49,7 +81,39 @@ Assumptions and limitations of the recalculation:
 - 20 manual annotations had a mistyped `site_id`. They were assigned to the recording with the same file name that is in the Q1 selection.
 - Species-level means cover the 69 manually confirmed species (the thesis says 70 because one species was spelled in two ways in the annotation file). Pooled precision also includes species reported by BirdNET only (138 species, 774 detections at overlap 0 s).
 - `manuali_klausits/manual.xlsx` has been replaced with the final version (4574 annotations). The thesis text mentions 4431 annotations. 143 annotations in 15 Q1_M4 recordings were added later and lie in the excluded block, so 4431 annotations are used in the analysis. All recalculated files in `rezultati/` were produced by running `5_kludu_matrica.R` with this file.
-- The GLMM results in `GLMM/` are still based on the faulty data. They are not valid and have not been recalculated.
+- The GLMM results in `GLMM/` are still based on the faulty data and are not valid. The thresholds have been determined again with a different method (see the next section).
+
+### Species thresholds on the BirdNET confidence scale
+
+The thresholds in `GLMM/` and in Appendix 5 of the thesis should not be used, for two reasons:
+
+1. **Data.** For the 13 modelled species, 51 % of the false positives came from sites outside Q1, while no true positives did. The model could therefore separate sites rather than correct and incorrect detections.
+2. **Scale.** `6_GLMM.R` sets the threshold on the probability predicted by the GLMM, not on the BirdNET confidence value. The thesis wrongly calls these numbers (0.0003–0.3186) confidence thresholds, and they cannot be used to filter BirdNET detections.
+
+`7_sliekshni_confidence.R` sets thresholds directly on the BirdNET confidence scale, using the corrected data, the Youden index and cross-validation (5 folds, 200 repeats, each recording always in a single fold). It covers the 10 species that still meet the selection criteria of the thesis. Eurasian coot, great tit and Eurasian treecreeper have only 8 false positives left (at least 10 are required).
+
+| Species | Threshold (95 % interval) | Precision without → with threshold | Sensitivity without → with threshold | F1 without → with threshold |
+|---|---|---|---|---|
+| Common reed bunting | 0.30 (0.21–0.33) | 93 → 98 % | 59 → 40 % | 0.73 → 0.56 |
+| Common rosefinch | 0.30 (0.15–0.38) | 59 → 97 % | 77 → 68 % | 0.67 → 0.80 |
+| Eurasian blue tit | 0.27 (0.15–0.35) | 80 → 94 % | 41 → 29 % | 0.54 → 0.44 |
+| Savi's warbler | 0.21 (0.14–0.34) | 64 → 92 % | 48 → 27 % | 0.55 → 0.42 |
+| Great reed warbler | 0.19 (0.15–0.33) | 78 → 91 % | 35 → 21 % | 0.48 → 0.35 |
+| Eurasian reed warbler | 0.31 (0.15–0.39) | 81 → 90 % | 66 → 36 % | 0.73 → 0.52 |
+| Common blackbird | 0.17 (0.14–0.24) | 77 → 89 % | 23 → 15 % | 0.36 → 0.26 |
+| Sedge warbler | 0.31 (0.15–0.57) | 76 → 89 % | 73 → 51 % | 0.75 → 0.65 |
+| Mallard | 0.28 (0.14–0.36) | 73 → 88 % | 75 → 49 % | 0.74 → 0.63 |
+| Common chiffchaff | 0.23 (0.11–0.85) | 78 → 82 % | 51 → 32 % | 0.62 → 0.46 |
+
+"Without threshold" means all detections with confidence ≥ 0.1. Sensitivity is the share of manual annotations that BirdNET finds, so F1 here also counts the vocalizations that BirdNET missed. The GLMM part of the thesis did not include them, and the F1 values are not directly comparable.
+
+Effect on the conclusions of the thesis:
+
+- **Conclusion 4** (F1 > 0.98 for Savi's warbler and common reed bunting) is not supported by the corrected data. The highest F1 with a threshold is 0.80 (common rosefinch).
+- **Conclusion 5** (a universal threshold is not justified) is not supported by these data. One shared threshold of 0.23 gives a mean precision of 91.7 %, species-specific thresholds 90.7 %.
+- **Conclusion 6** (meta model information improves classification in 69.2 % of cases) is not supported. AIC improves by more than 2 for two of the 10 species (Eurasian reed warbler and great reed warbler).
+
+Limitations: only Q1 recordings were used. For some species the true positives come from very few recordings (6 for Savi's warbler, 9 for common rosefinch), so the thresholds are provisional. For common chiffchaff, confidence hardly separates correct from incorrect detections (AUC 0.57), and its threshold is not reliable.
 
 Šis repozitorijs satur komandu rindas un interneta saites ievades datiem mana bakalaura darba gaitas un rezultātu reproducēšanai. Repozitorijs satur visas darbā izmantotās komandu rindas un to rezultātā radītos produktus vai to interneta saites.
 
@@ -145,6 +209,21 @@ Assumptions and limitations of the recalculation:
 
 
 
+- **`7_sliekshni_confidence.R`**  
+  - Sugu sliekšņi BirdNET confidence skalā ar krustenisko validāciju, kopīga sliekšņa un GLMM modeļu salīdzinājums. Aizstāj `6_GLMM.R` sliekšņus.
+  - Nepieciešamie ievades dati/faili:
+    - [/rezultati/TP_FP_FN_rezultati.csv](./rezultati/TP_FP_FN_rezultati.csv)
+    - [/rezultati/klausitie_ieraksti.csv](./rezultati/klausitie_ieraksti.csv)
+    - [/rezultati/ierakstu_atlase.csv](./rezultati/ierakstu_atlase.csv)
+    - [/manuali_klausits/manual.xlsx](./manuali_klausits/manual.xlsx)
+   
+  - Komandu rindā iegūtie faili:
+    - [/sliekshni_confidence/sliekshni_confidence.csv](./sliekshni_confidence/sliekshni_confidence.csv)
+    - [/sliekshni_confidence/kopigs_pret_sugu_slieksni.csv](./sliekshni_confidence/kopigs_pret_sugu_slieksni.csv)
+    - [/sliekshni_confidence/glmm_modelu_salidzinajums.csv](./sliekshni_confidence/glmm_modelu_salidzinajums.csv)
+
+
+
 
 ### [IevadesDati/](./IevadesDati/)
 Satur .gpkg ievades datus, niedrāju poligonu atlasei un izlozei.
@@ -159,7 +238,10 @@ Satur patstāvīgi noteikto putnu sarakstu.
 Satur datus un vizuālos materiālus par iegūtajiem rezultātiem no komandu rindām.
 
 ### [GLMM/](./GLMM/)
-Satur iegūtos rezultātus no GLMM analīzes.
+Satur iegūtos rezultātus no GLMM analīzes (nav derīgi, skat. Labojumu).
+
+### [sliekshni_confidence/](./sliekshni_confidence/)
+Satur sugu sliekšņus BirdNET confidence skalā.
 
 ### [proto/](./proto/)
 Satur iegūtos rezultātus no GLMM analīzes.
