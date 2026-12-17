@@ -1,3 +1,11 @@
+# UZMANĪBU (2026. gada decembris): šī skripta sliekšņus nedrīkst izmantot.
+#  1) Mapes GLMM/ rezultāti iegūti ar kļūdainiem datiem (skat. README.md, Labojums).
+#  2) "threshold" ir GLMM varbūtības slieksnis, nevis BirdNET confidence slieksnis.
+#  3) Viena ieraksta detekcijas var nonākt gan apmācības, gan testa kopā, un slieksnis
+#     un labākais modelis izvēlēti pēc tās pašas testa kopas, ar kuru mērīts F1.
+# Aktuālos (provizoriskos) sliekšņus aprēķina 7_sliekshni_confidence.R. Skripts saglabāts bakalaura darba dokumentēšanai.
+# WARNING: do not use the thresholds from this script; use 7_sliekshni_confidence.R instead.
+
 # 0. Bibliotēkas ----
 library(tidyverse)
 library(lme4)
